@@ -1,648 +1,357 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Al-Jeezar Station Pro</title>
-    
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
-        body { background: #0b111e; padding: 15px 10px 420px 10px; color: #f8fafc; } 
-        .app-container { width: 100%; max-width: 480px; margin: 0 auto; }
-        
-        /* 👑 প্রিমিয়াম হেডার */
-        .app-header { 
-            background: #141f32; padding: 16px; border-radius: 20px; text-align: center; margin-bottom: 16px; 
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            box-shadow: 0 4px 25px rgba(16, 185, 129, 0.15);
-        }
-        .app-header h1 { font-size: 24px; color: #fbbf24; margin-bottom: 5px; font-weight: 700; text-shadow: 0 0 10px rgba(251, 191, 36, 0.3); }
-        .live-clock { font-size: 13px; color: #38bdf8; font-weight: 600; letter-spacing: 0.5px; }
-        
-        /* 🔮 মডার্ন CARD ডিজাইন */
-        .glass-card { 
-            background: #141f32; padding: 16px; border-radius: 18px; margin-bottom: 14px; 
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            box-shadow: 0 8px 24 rgba(0, 0, 0, 0.3);
-        }
-        .card-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #cbd5e1; align-items: center; }
-        .ar-text { font-size: 12px; color: #94a3b8; font-weight: normal; }
-        .bn-inline { color: #38bdf8; font-weight: bold; font-size: 12px; margin-left: 4px; }
-        
-        /* 🎨 ইনপুট কন্টেইনার গ্রুপ */
-        .input-group { display: flex; gap: 12px; align-items: center; width: 100%; justify-content: space-between; }
-        .input-container-rel { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 12px; }
-        
-        /* ⚡ আল্ট্রা নিয়ন ইনপুট বক্স (ক্যালকুলেটর স্ক্রোলিং ফিক্সড) */
-        .neo-input { 
-            width: 100%; background: #090d16; 
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 14px 16px; border-radius: 12px; color: #ffffff; font-size: 17px; outline: none; 
-            text-align: left;
-            direction: ltr; /* সাধারণ ক্যালকুলেটরের মতো বাম থেকে ডানে দেখাবে */
-            overflow-x: auto; /* লেখা বড় হলে ভেতরে ঢুকবে না, স্ক্রোল হবে */
-            white-space: nowrap;
-            transition: all 0.25s ease-in-out;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-        }
-        
-        /* 🌟 ৪৬০ রেট বক্স */
-        .neo-input.slip-rate-box { 
-            width: 100px;
-            text-align: center; 
-            border: 2px solid #fbbf24 !important; 
-            color: #fbbf24; 
-            font-weight: 800; 
-            background: #0f1624;
-            box-shadow: 0 0 14px rgba(251, 191, 36, 0.25), inset 0 0 6px rgba(251, 191, 36, 0.15);
-            text-shadow: 0 0 5px rgba(251, 191, 36, 0.4);
-        }
-        
-        /* 🔹 বক্স সিলেক্ট করলে সায়ান গ্লো */
-        .neo-input.active-focused {
-            border-color: #38bdf8 !important;
-            background: #0d1726;
-            box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), inset 0 1px 3px rgba(0,0,0,0.4);
-        }
-        
-        /* 🔘 লক বাটন স্টাইল */
-        .btn-lock { background: #d97706; color: white; border: none; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; height: 50px; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25); min-width: 85px; }
-        .btn-lock:active { background: #b45309; }
-        
-        /* 📊 ড্যাশবোর্ড প্যানেল */
-        .dashboard-panel { background: #141f32; border-radius: 18px; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-        .dash-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .dash-row:last-child { border-bottom: none; }
-        
-        .en-text { font-size: 13px; color: #cbd5e1; display: flex; flex-direction: column; font-weight: 600; }
-        .en-text small { font-size: 11px; color: #94a3b8; margin-top: 2px; font-weight: normal; }
-        .dash-val { font-size: 16px; font-weight: 700; color: #f1f5f9; }
-
-        /* 🟢 ইনকাম রো */
-        .grand-total-row { background: rgba(16, 185, 129, 0.12); margin: 10px -16px 0 -16px; padding: 14px 16px; border-top: 1px solid rgba(16, 185, 129, 0.25); border-bottom: 1px solid rgba(16, 185, 129, 0.25); }
-        .grand-total-row .en-text { color: #a7f3d0; }
-        .grand-total-row .dash-val { color: #10b981; font-size: 22px; text-shadow: 0 0 12px rgba(16, 185, 129, 0.35); }
-        
-        /* 🔵 নিট ক্যাশ রো */
-        .cash-total-row { background: rgba(59, 130, 246, 0.12); margin: 0 -16px -16px -16px; padding: 14px 16px; border-radius: 0 0 18px 18px; border-top: 1px solid rgba(59, 130, 246, 0.2); }
-        .cash-total-row .en-text { color: #93c5fd; }
-        .cash-total-row .dash-val { color: #3b82f6; font-size: 22px; text-shadow: 0 0 12px rgba(59, 130, 246, 0.35); }
-        
-        .grid-actions { display: flex; gap: 12px; margin-bottom: 20px; }
-        .btn-main { flex: 1; padding: 14px; border: none; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.3); transition: background 0.2s; }
-        .btn-main.success { background: #10b981; color: white; }
-        .btn-main.success:active { background: #059669; }
-        .btn-main.danger { background: #ef4444; color: white; }
-        .btn-main.danger:active { background: #dc2626; }
-        
-        .chart-card { background: #141f32; padding: 16px; border-radius: 18px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.06); }
-        .chart-container { position: relative; width: 100%; height: 230px; } 
-
-        /* ⌨️ কাস্টম কীবোর্ড */
-        .station-keyboard { 
-            position: fixed; bottom: 0; left: 0; right: 0; background: #121212; padding: 12px 10px 24px 10px; display: none; grid-template-columns: repeat(4, 1fr); gap: 10px; z-index: 9999; max-width: 480px; margin: 0 auto; border-top: 2px solid #222; box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
-        }
-        .key-btn { color: #ffffff; background: #222222; border: none; padding: 16px 0; border-radius: 12px; font-size: 22px; font-weight: bold; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; transition: background 0.1s; }
-        .key-btn:active { background: #333333; }
-        .key-btn.clear-btn { color: #f87171; background: #450a0a; } 
-        .key-btn.op-btn { color: #34d399; background: #022c22; } 
-        .key-btn.back-btn { color: #fbbf24; background: #451a03; user-select: none; -webkit-user-select: none; } 
-        .key-btn.done-btn { background: #10b981; color: #ffffff; font-size: 24px; }
-
-        .history-title-bar { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: #94a3b8; padding: 0 4px; }
-        .btn-clear-all { background: none; border: none; color: #f87171; cursor: pointer; font-weight: bold; }
-        .history-box { display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; }
-        .log-item { background: #141f32; padding: 12px 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #38bdf8; }
-        .log-time { font-size: 11px; color: #94a3b8; }
-        .log-liters { font-size: 15px; color: #38bdf8; font-weight: bold; margin-top: 2px; }
-        .log-money { font-size: 16px; color: #10b981; font-weight: bold; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fadoli Station Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+body{background:#0f172a;color:#f1f5f9;padding:16px 12px 420px}
+.app{max-width:480px;margin:0 auto}
+header{text-align:center;margin-bottom:16px}
+header h1{font-size:20px;font-weight:700}
+#liveClock{font-size:12px;color:#64748b;margin-top:4px}
+.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px}
+.col{flex:1;min-width:0}
+.lbl{font-size:12px;color:#94a3b8;margin-bottom:6px;display:block}
+.lbl small{color:#64748b;margin-left:4px}
+.x{color:#fbbf24;font-size:11px;margin-left:4px}
+.neo-input{width:100%;background:#0f172a;border:1.5px solid #334155;padding:12px;border-radius:10px;color:#fff;font-size:17px;outline:none;direction:ltr;overflow-x:auto;white-space:nowrap}
+.neo-input.active-focused{border-color:#38bdf8}
+.neo-input.locked{border-color:#fbbf24;color:#fbbf24}
+.btns{display:flex;gap:6px;margin-top:8px}
+.sm{flex:1;padding:9px 0;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:#334155;color:#e2e8f0}
+.sm.on{background:#fbbf24;color:#0f172a}
+.sm.cl{color:#f87171}
+.totals{display:flex;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #334155}
+.tot{flex:1;text-align:center}
+.tot span{display:block;font-size:11px;color:#64748b}
+.tot b{font-size:19px;font-weight:700}
+.liters{text-align:center;margin-top:10px;font-size:13px;color:#94a3b8}
+.liters b{color:#38bdf8;font-size:16px;margin-left:4px}
+.res{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;color:#94a3b8}
+.res b{color:#f1f5f9;font-size:16px}
+.res.big{border-top:1px solid #334155;margin-top:4px;padding-top:12px}
+.res.big b{font-size:22px}
+#viewIncome{color:#34d399}#viewIncome.neg{color:#f87171}
+#viewCash{color:#38bdf8}
+.warn{display:none;background:rgba(239,68,68,.12);color:#fca5a5;font-size:12px;padding:8px 10px;border-radius:8px;margin-top:8px}
+.chart-box{position:relative;height:200px}
+.actions{display:flex;gap:10px;margin-bottom:16px}
+.btn{flex:1;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:600;color:#fff;cursor:pointer}
+.btn.save{background:#10b981}.btn.clear{background:#334155}
+.hbar{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8;margin-bottom:8px}
+.hbar button{background:none;border:none;color:#f87171;cursor:pointer;font-size:13px}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+.log{background:#1e293b;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.log .t{font-size:11px;color:#64748b}.log .l{font-size:14px;color:#38bdf8;font-weight:600}
+.log .m{font-size:15px;font-weight:700;color:#34d399}.log .m.neg{color:#f87171}
+.kb{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#0b1220;padding:10px 10px 22px;display:none;grid-template-columns:repeat(4,1fr);gap:8px;z-index:9999;border-top:1px solid #1e293b}
+.k{background:#1e293b;color:#fff;padding:15px 0;border-radius:10px;font-size:21px;font-weight:600;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.k:active{background:#334155}
+.k.op{color:#38bdf8}.k.red{color:#f87171}.k.done{background:#10b981}
+#toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-80px);background:#10b981;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;z-index:10000;transition:transform .3s;max-width:90%;text-align:center}
+#toast.show{transform:translate(-50%,0)}#toast.err{background:#ef4444}
+</style>
 </head>
 <body>
+<div id="toast"></div>
+<div class="app">
+  <header><h1>⛽ Fadoli Station Pro</h1><div id="liveClock"></div></header>
 
-    <div class="app-container">
-        <div class="app-header">
-            <h1>⛽ Fadoli Station Pro</h1>
-            <div class="live-clock" id="liveClock">Loading...</div>
-        </div>
-
-        <!-- Fuel Rate -->
-        <div class="glass-card" style="border-left: 4px solid #38bdf8;">
-            <div class="card-label">
-                <span>Fuel Rate (Per Liter) <span class="bn-inline">(তেলের রেট)</span></span>
-                <span class="ar-text">سعر اللتر</span>
-            </div>
-            <div class="input-group">
-                <div class="input-container-rel">
-                    <input type="text" id="priceInput" class="neo-input" value="458" inputmode="none">
-                </div>
-                <button class="btn-lock" onclick="lockData('priceInput', 'pro_station_price', 'Fuel Rate')">🔒 LOCK</button>
-            </div>
-        </div>
-
-        <!-- Opening Readings -->
-        <div class="glass-card" style="border-left: 4px solid #a7f3d0;">
-            <div class="card-label">
-                <span>Opening Readings <span class="bn-inline">(শুরু)</span></span>
-                <span class="ar-text">قراءة العداد الافتتاحية</span>
-            </div>
-            <div class="input-group">
-                <div class="input-container-rel">
-                    <input type="text" id="startInput" class="neo-input" placeholder="0" inputmode="none">
-                </div>
-                <button class="btn-lock" onclick="lockData('startInput', 'pro_station_start', 'Opening Reading')">🔒 LOCK</button>
-            </div>
-        </div>
-
-        <!-- Closing Readings -->
-        <div class="glass-card" style="border-left: 4px solid #f43f5e;">
-            <div class="card-label">
-                <span>Closing Readings <span class="bn-inline">(শেষ)</span></span>
-                <span class="ar-text">قراءة العداد الاغلاقية</span>
-            </div>
-            <div class="input-group">
-                <div class="input-container-rel">
-                    <input type="text" id="endInput" class="neo-input" placeholder="0" inputmode="none">
-                </div>
-                <button class="btn-lock" onclick="lockData('endInput', 'pro_station_end', 'Closing Reading')">🔒 LOCK</button>
-            </div>
-        </div>
-
-        <!-- Total Money -->
-        <div class="glass-card" style="border-left: 4px solid #e11d48;">
-            <div class="card-label">
-                <span style="color:#f43f5e;">Total Money <span class="bn-inline">(টোটাল ফুলুস চেক)</span></span>
-                <span class="ar-text">إجمالي المبلغ الفلوس</span>
-            </div>
-            <div class="input-group">
-                <div class="input-container-rel">
-                    <input type="text" id="totalMoneyInput" class="neo-input" placeholder="0" inputmode="none">
-                </div>
-                <button class="btn-lock" onclick="lockData('totalMoneyInput', 'pro_station_total_money', 'Total Money')">🔒 LOCK</button>
-            </div>
-        </div>
-
-        <!-- Company Slips -->
-        <div class="glass-card" style="border-left: 4px solid #fbbf24;">
-            <div class="card-label">
-                <span style="color:#fbbf24;">Company Slips (Liters) & Rate</span>
-                <span class="ar-text">وصل الشركات والشركة</span>
-            </div>
-            <div class="input-group">
-                <div class="input-container-rel">
-                    <input type="text" id="slipInput" class="neo-input" placeholder="0" inputmode="none">
-                </div>
-                <div class="input-container-rel" style="flex: none; display: block;">
-                    <input type="text" id="slipPriceInput" class="neo-input slip-rate-box" value="460" inputmode="none">
-                </div>
-            </div>
-        </div>
-
-        <!-- Card Payment -->
-        <div class="glass-card" style="border-left: 4px solid #3b82f6;">
-            <div class="card-label">
-                <span>Card Payment / POS (Money)</span>
-                <span class="ar-text">الدفع بالبطاقة</span>
-            </div>
-            <div class="input-container-rel">
-                <input type="text" id="cardPaymentInput" class="neo-input" placeholder="0" inputmode="none">
-            </div>
-        </div>
-
-        <!-- ড্যাশবোর্ড প্যানেল -->
-        <div class="dashboard-panel">
-            <div class="dash-row">
-                <span class="en-text">Total Opening<small>إجمالي الصباح (শুরু)</small></span>
-                <span id="viewStart" class="dash-val">0</span>
-            </div>
-            <div class="dash-row">
-                <span class="en-text">Total Closing<small>إجمالي الليل (শেষ)</small></span>
-                <span id="viewEnd" class="dash-val">0</span>
-            </div>
-            <div class="dash-row">
-                <span class="en-text" style="color:#fbbf24;">Company Slips (Volume)<small>وصل الشركات</small></span>
-                <span id="viewSlips" class="dash-val" style="color:#fbbf24;">0.00 L</span>
-            </div>
-            <div class="dash-row">
-                <span class="en-text" style="color:#38bdf8;">Total Meter Liters<small>إجمالي اللترات</small></span>
-                <span id="viewLiters" class="dash-val" style="color:#38bdf8;">0.00 L</span>
-            </div>
-
-            <!-- Total Income / Profit (বাড়তি টাকা) -->
-            <div class="dash-row grand-total-row">
-                <span class="en-text">Total Income / Profit<small>إجمالي الارباح (বাড়তি টাকা)</small></span>
-                <span id="viewIncome" class="dash-val">0.00</span>
-            </div>
-            
-            <!-- Net Cash To Collect -->
-            <div class="dash-row cash-total-row">
-                <span class="en-text">Net Cash To Collect<small>صافي المبلغ النقدي المطلوبة</small></span>
-                <span id="viewCash" class="dash-val">0.00</span>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <div class="card-label"><span>📊 Shift Volume (বিক্রি হওয়া লিটার)</span></div>
-            <div class="chart-container">
-                <canvas id="analyticsChart"></canvas>
-            </div>
-        </div>
-
-        <div class="grid-actions">
-            <button class="btn-main success" onclick="commitRecord()">💾 SAVE REPORT</button>
-            <button class="btn-main danger" onclick="clearClosingField()">CLEAR END</button>
-        </div>
-
-        <div class="history-section">
-            <div class="history-title-bar">
-                <span>📊 SHIFT LOGS | السجلات</span>
-                <button class="btn-clear-all" onclick="purgeLogs()">Clear Logs</button>
-            </div>
-            <div class="history-box" id="logBox"></div>
-        </div>
+  <div class="card">
+    <div class="row">
+      <div class="col"><span class="lbl">Fuel Rate<small>তেলের রেট · سعر اللتر</small></span>
+        <input id="priceInput" data-k="pro_station_price" class="neo-input" value="458" inputmode="none"></div>
+      <div class="col"><span class="lbl">Slip Rate<small>وصل الشركات</small></span>
+        <input id="slipPriceInput" data-k="pro_station_slip_price" class="neo-input" value="460" inputmode="none"></div>
     </div>
+  </div>
 
-    <!-- কাস্টম কীবোর্ড -->
-    <div class="station-keyboard" id="customKeyboard">
-        <div class="key-btn clear-btn" onclick="pressKey('CLEAR')">C</div>
-        <div class="key-btn op-btn" onclick="pressKey('%')">%</div>
-        <div class="key-btn back-btn" id="backKey">⌫</div> 
-        <div class="key-btn op-btn" onclick="pressKey('/')">÷</div>
-        <div class="key-btn" onclick="pressKey('7')">7</div>
-        <div class="key-btn" onclick="pressKey('8')">8</div>
-        <div class="key-btn" onclick="pressKey('9')">9</div>
-        <div class="key-btn op-btn" onclick="pressKey('*')">×</div>
-        <div class="key-btn" onclick="pressKey('4')">4</div>
-        <div class="key-btn" onclick="pressKey('5')">5</div>
-        <div class="key-btn" onclick="pressKey('6')">6</div>
-        <div class="key-btn op-btn" onclick="pressKey('-')">−</div>
-        <div class="key-btn" onclick="pressKey('1')">1</div>
-        <div class="key-btn" onclick="pressKey('2')">2</div>
-        <div class="key-btn" onclick="pressKey('3')">3</div>
-        <div class="key-btn op-btn" onclick="pressKey('+')">+</div>
-        <div class="key-btn" style="color: #38bdf8;" onclick="pressKey('HIDE')">⇊</div>
-        <div class="key-btn" onclick="pressKey('0')">0</div>
-        <div class="key-btn" onclick="pressKey('.')">.</div>
-        <div class="key-btn done-btn" onclick="pressKey('DONE')">=</div>
+  <div class="card">
+    <div class="row">
+      <div class="col"><span class="lbl">Opening<small>শুরু · الافتتاحية</small></span>
+        <input id="startInput" data-k="pro_station_start" class="neo-input" placeholder="0" inputmode="none">
+        <div class="btns"><button class="sm" id="startInputLock" onclick="toggleLock('startInput')">🔒 Lock</button><button class="sm cl" onclick="clearField('startInput')">Clear</button></div></div>
+      <div class="col"><span class="lbl">Closing<small>শেষ · الاغلاقية</small></span>
+        <input id="endInput" data-k="pro_station_end" class="neo-input" placeholder="0" inputmode="none">
+        <div class="btns"><button class="sm" id="endInputLock" onclick="toggleLock('endInput')">🔒 Lock</button><button class="sm cl" onclick="clearField('endInput')">Clear</button></div></div>
     </div>
+    <div class="totals">
+      <div class="tot"><span>Total Opening</span><b id="viewStart">0</b></div>
+      <div class="tot"><span>Total Closing</span><b id="viewEnd">0</b></div>
+    </div>
+    <div class="liters">Meter Liters<b id="viewLiters">0.00 L</b></div>
+  </div>
 
-    <script>
-        Chart.register(ChartDataLabels);
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="col"><span class="lbl">Company Slips (L)</span>
+        <input id="slipInput" data-k="pro_station_slip" class="neo-input" placeholder="0" inputmode="none"></div>
+      <div class="col"><span class="lbl">Card / POS<span class="x">×১০০০</span></span>
+        <input id="cardPaymentInput" data-k="pro_station_card" class="neo-input" placeholder="0" inputmode="none"></div>
+    </div>
+    <span class="lbl">Total Money<small>টোটাল ফুলুস · إجمالي المبلغ</small><span class="x">×১০০০</span></span>
+    <input id="totalMoneyInput" data-k="pro_station_total_money" class="neo-input" placeholder="0" inputmode="none">
+  </div>
 
-        let currentActiveInput = null;
-        let myChart = null;
-        let deleteInterval = null; 
+  <div class="card">
+    <div class="res"><span>Slips Volume</span><b id="viewSlips">0.00 L</b></div>
+    <div class="res"><span>Net Cash To Collect</span><b id="viewCash">0.00</b></div>
+    <div class="res big"><span>Profit<small style="color:#64748b"> (বাড়তি টাকা)</small></span><b id="viewIncome">0.00</b></div>
+    <div class="warn" id="warnBox"></div>
+  </div>
 
-        window.onload = function() {
-            if (localStorage.getItem("pro_station_price")) { document.getElementById('priceInput').value = localStorage.getItem("pro_station_price"); }
-            if (localStorage.getItem("pro_station_start")) { document.getElementById('startInput').value = localStorage.getItem("pro_station_start"); }
-            if (localStorage.getItem("pro_station_end")) { document.getElementById('endInput').value = localStorage.getItem("pro_station_end"); }
-            if (localStorage.getItem("pro_station_total_money")) { document.getElementById('totalMoneyInput').value = localStorage.getItem("pro_station_total_money"); }
-            
-            renderLogs();
-            initChart(); 
-            setupInputFocus();
-            runEngine();
-            initClock();
-            setupDeleteHoldEvent(); 
-        };
+  <div class="card"><div class="chart-box"><canvas id="analyticsChart"></canvas></div></div>
 
-        function initClock() {
-            function updateClock() {
-                const now = new Date();
-                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
-                document.getElementById('liveClock').innerText = now.toLocaleString('en-US', options);
-            }
-            updateClock();
-            setInterval(updateClock, 1000);
-        }
+  <div class="actions">
+    <button class="btn save" onclick="commitRecord()">Save Report</button>
+    <button class="btn clear" onclick="clearClosingField()">Clear</button>
+  </div>
 
-        function initChart() {
-            var database = JSON.parse(localStorage.getItem("pro_station_logs")) || [];
-            var displayData = database.slice(0, 4).reverse();
+  <div class="hbar"><span>Shift Logs</span><button onclick="purgeLogs()">Clear Logs</button></div>
+  <div class="hist" id="logBox"></div>
+</div>
 
-            var labels = displayData.map((item, index) => {
-                if (index === displayData.length - 1) return "Current";
-                return "Prev " + (displayData.length - 1 - index);
-            });
-            
-            if(labels.length === 0) labels = ['No Data'];
-            var litersData = displayData.map(item => parseFloat(item.volume) || 0);
+<div class="kb" id="customKeyboard">
+  <div class="k red" onclick="pressKey('CLEAR')">C</div>
+  <div class="k op" onclick="pressKey('%')">%</div>
+  <div class="k op" id="backKey">⌫</div>
+  <div class="k op" onclick="pressKey('/')">÷</div>
+  <div class="k" onclick="pressKey('7')">7</div><div class="k" onclick="pressKey('8')">8</div><div class="k" onclick="pressKey('9')">9</div>
+  <div class="k op" onclick="pressKey('*')">×</div>
+  <div class="k" onclick="pressKey('4')">4</div><div class="k" onclick="pressKey('5')">5</div><div class="k" onclick="pressKey('6')">6</div>
+  <div class="k op" onclick="pressKey('-')">−</div>
+  <div class="k" onclick="pressKey('1')">1</div><div class="k" onclick="pressKey('2')">2</div><div class="k" onclick="pressKey('3')">3</div>
+  <div class="k op" onclick="pressKey('+')">+</div>
+  <div class="k op" onclick="pressKey('HIDE')">⇊</div><div class="k" onclick="pressKey('0')">0</div><div class="k" onclick="pressKey('.')">.</div>
+  <div class="k done" onclick="pressKey('DONE')">=</div>
+</div>
 
-            var ctx = document.getElementById('analyticsChart').getContext('2d');
-            if (myChart) { myChart.destroy(); }
+<script>
+var cur = null, myChart = null, delTimer = null, toastTimer = null;
+var hasChart = (typeof Chart !== 'undefined');
+if (hasChart && typeof ChartDataLabels !== 'undefined') Chart.register(ChartDataLabels);
 
-            myChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{ 
-                        label: 'Liters Sold', 
-                        data: litersData.length ? litersData : [0], 
-                        backgroundColor: '#38bdf8', 
-                        borderRadius: 8,
-                        barPercentage: 0.5 
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: { padding: { top: 20 } },
-                    plugins: { 
-                        legend: { display: false }, 
-                        datalabels: {
-                            display: true,
-                            align: 'top',
-                            anchor: 'end',
-                            offset: 2,
-                            color: '#38bdf8',
-                            font: { size: 13, weight: 'bold' }, 
-                            formatter: function(value) {
-                                return value === 0 ? '' : value.toFixed(2) + ' L';
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            grid: { display: false }, 
-                            ticks: { color: '#94a3b8', font: { size: 12, weight: 'bold' } } 
-                        },
-                        y: {
-                            grid: { color: 'rgba(255,255,255,0.05)' },
-                            ticks: { color: '#94a3b8' },
-                            title: { display: true, text: 'Volume (Liters)', color: '#38bdf8', font: { weight: 'bold' } }
-                        }
-                    }
-                }
-            });
-        }
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function drop(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function loadLogs() { try { return JSON.parse(localStorage.getItem("pro_station_logs")) || []; } catch (e) { return []; } }
+function $(id) { return document.getElementById(id); }
 
-        function setupInputFocus() {
-            const inputs = document.querySelectorAll('.neo-input');
-            inputs.forEach(input => {
-                input.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    inputs.forEach(i => i.classList.remove('active-focused'));
-                    
-                    currentActiveInput = this;
-                    this.classList.add('active-focused');
-                    
-                    document.getElementById('customKeyboard').style.display = 'grid';
-                    scrollToEnd(); // কার্সর সবসময় শেষে নিয়ে যাবে
-                });
+function toast(msg, err) {
+  var t = $('toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ''; }, 2200);
+}
 
-                input.addEventListener('keyup', runEngine);
-                input.addEventListener('click', runEngine);
-            });
-            
-            document.addEventListener('click', function(e) {
-                if (!e.target.classList.contains('neo-input') && !e.target.closest('#customKeyboard') && !e.target.closest('.btn-lock')) {
-                    hideKeyboard();
-                }
-            });
-        }
+window.onload = function () {
+  document.querySelectorAll('.neo-input').forEach(function (i) {
+    var v = load(i.dataset.k); if (v !== null) i.value = v;
+  });
+  ['startInput', 'endInput'].forEach(function (id) { setLockUI(id, load($(id).dataset.k + '_lock') === '1'); });
+  renderLogs(); initChart(); setupInputs(); runEngine(); setupBackspace();
+  setInterval(tick, 1000); tick();
+};
 
-        function scrollToEnd() {
-            if (currentActiveInput) {
-                currentActiveInput.scrollLeft = currentActiveInput.scrollWidth;
-            }
-        }
+function tick() {
+  $('liveClock').innerText = new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+}
 
-        function hideKeyboard() {
-            document.getElementById('customKeyboard').style.display = 'none';
-            if (currentActiveInput) {
-                currentActiveInput.classList.remove('active-focused');
-            }
-            currentActiveInput = null;
-        }
+function initChart() {
+  if (!hasChart) return;
+  var d = loadLogs().slice(0, 4).reverse();
+  var labels = d.map(function (_, i) { return i === d.length - 1 ? "Latest" : "Prev " + (d.length - 1 - i); });
+  if (!labels.length) labels = ['No Data'];
+  var vals = d.map(function (x) { return parseFloat(x.volume) || 0; });
+  if (myChart) myChart.destroy();
+  myChart = new Chart($('analyticsChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [{ data: vals.length ? vals : [0], backgroundColor: '#38bdf8', borderRadius: 6, barPercentage: 0.5 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } },
+      plugins: { legend: { display: false },
+        datalabels: { align: 'top', anchor: 'end', color: '#38bdf8', font: { size: 12, weight: 'bold' },
+          formatter: function (v) { return v === 0 ? '' : v.toFixed(2) + ' L'; } } },
+      scales: { x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } } }
+    }
+  });
+}
 
-        function performBackspace() {
-            if (!currentActiveInput) return;
-            let startPos = currentActiveInput.selectionStart;
-            let endPos = currentActiveInput.selectionEnd;
-            let currentVal = currentActiveInput.value;
+function setupInputs() {
+  var inputs = document.querySelectorAll('.neo-input');
+  inputs.forEach(function (input) {
+    input.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (this.classList.contains('locked')) { hideKb(); toast("🔒 লক করা আছে, আগে Unlock করুন", true); return; }
+      inputs.forEach(function (i) { i.classList.remove('active-focused'); });
+      cur = this; this.classList.add('active-focused');
+      $('customKeyboard').style.display = 'grid';
+      var n = this.value.length; try { this.setSelectionRange(n, n); } catch (e) {}
+      this.scrollLeft = this.scrollWidth;
+    });
+    input.addEventListener('input', function () { store(this.dataset.k, this.value); runEngine(); });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('neo-input') && !e.target.closest('#customKeyboard')) hideKb();
+  });
+}
 
-            if (startPos === endPos && startPos > 0) {
-                currentActiveInput.value = currentVal.slice(0, startPos - 1) + currentVal.slice(endPos);
-                startPos--;
-            } else {
-                currentActiveInput.value = currentVal.slice(0, startPos) + currentVal.slice(endPos);
-            }
-            
-            currentActiveInput.setSelectionRange(startPos, startPos);
-            scrollToEnd();
-            runEngine();
-        }
+function setLockUI(id, on) {
+  $(id).classList.toggle('locked', on);
+  var b = $(id + 'Lock'); b.classList.toggle('on', on); b.textContent = on ? '🔓 Unlock' : '🔒 Lock';
+}
 
-        function setupDeleteHoldEvent() {
-            const backBtn = document.getElementById('backKey');
+function toggleLock(id) {
+  var i = $(id), on = !i.classList.contains('locked');
+  if (on && !i.value.trim()) { toast("আগে সংখ্যা লিখুন!", true); return; }
+  if (on) { store(i.dataset.k, i.value); store(i.dataset.k + '_lock', '1'); }
+  else drop(i.dataset.k + '_lock');
+  setLockUI(id, on); hideKb();
+  toast(on ? "🔒 লক হয়েছে" : "🔓 আনলক হয়েছে");
+}
 
-            backBtn.addEventListener('touchstart', function(e) {
-                e.preventDefault();
-                performBackspace();
-                clearInterval(deleteInterval);
-                deleteInterval = setInterval(performBackspace, 150); 
-            });
+function clearField(id) {
+  var i = $(id);
+  i.value = ''; drop(i.dataset.k); drop(i.dataset.k + '_lock');
+  setLockUI(id, false); runEngine();
+}
 
-            backBtn.addEventListener('touchend', function(e) {
-                e.preventDefault();
-                clearInterval(deleteInterval);
-            });
+function hideKb() {
+  $('customKeyboard').style.display = 'none';
+  if (cur) cur.classList.remove('active-focused');
+  cur = null;
+}
 
-            backBtn.addEventListener('mousedown', function(e) {
-                e.preventDefault();
-                performBackspace();
-                clearInterval(deleteInterval);
-                deleteInterval = setInterval(performBackspace, 150);
-            });
+function afterEdit() { store(cur.dataset.k, cur.value); cur.scrollLeft = cur.scrollWidth; runEngine(); }
 
-            backBtn.addEventListener('mouseup', function() {
-                clearInterval(deleteInterval);
-            });
+function backspace() {
+  if (!cur) return;
+  var s = cur.selectionStart, e = cur.selectionEnd, v = cur.value;
+  if (s === e && s > 0) { cur.value = v.slice(0, s - 1) + v.slice(e); s--; }
+  else cur.value = v.slice(0, s) + v.slice(e);
+  cur.setSelectionRange(s, s); afterEdit();
+}
 
-            backBtn.addEventListener('mouseleave', function() {
-                clearInterval(deleteInterval);
-            });
-        }
+function setupBackspace() {
+  var b = $('backKey');
+  function go(e) { e.preventDefault(); backspace(); clearInterval(delTimer); delTimer = setInterval(backspace, 150); }
+  function stop(e) { if (e && e.cancelable) e.preventDefault(); clearInterval(delTimer); }
+  b.addEventListener('touchstart', go); b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
+  b.addEventListener('mousedown', go); b.addEventListener('mouseup', stop); b.addEventListener('mouseleave', stop);
+}
 
-        function pressKey(key) {
-            if (!currentActiveInput) return;
-            
-            let startPos = currentActiveInput.selectionStart;
-            let endPos = currentActiveInput.selectionEnd;
-            let currentVal = currentActiveInput.value;
+function pressKey(k) {
+  if (!cur) return;
+  if (k === 'DONE' || k === 'HIDE') { hideKb(); return; }
+  var s = cur.selectionStart, e = cur.selectionEnd, v = cur.value;
+  if (k === 'CLEAR') { cur.value = ''; s = 0; }
+  else { cur.value = v.slice(0, s) + k + v.slice(e); s += k.length; }
+  cur.setSelectionRange(s, s); afterEdit();
+}
 
-            if (key === 'CLEAR') { 
-                currentActiveInput.value = ''; 
-                startPos = 0;
-            }
-            else if (key === 'BACK') { 
-                return; 
-            }
-            else if (key === 'DONE' || key === 'HIDE') { 
-                hideKeyboard(); 
-                return; 
-            }
-            else { 
-                currentActiveInput.value = currentVal.slice(0, startPos) + key + currentVal.slice(endPos);
-                startPos += key.length;
-            }
-            
-            currentActiveInput.setSelectionRange(startPos, startPos);
-            scrollToEnd();
-            runEngine(); // তাৎক্ষণিক লাইভ ক্যালকুলেশন রান হবে
-        }
+// ধাপে ধাপে ক্যালকুলেটর (BODMAS নেই), ঋণাত্মক সংখ্যা সাপোর্ট করে
+function calc(str) {
+  if (!str) return 0;
+  var s = str.toString().replace(/,/g, '').replace(/[^0-9+\-*/.%]/g, '');
+  if (!s) return 0;
+  var t = [], c = '';
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if ((ch >= '0' && ch <= '9') || ch === '.') { c += ch; continue; }
+    if (c === '' || c === '-') {
+      if (ch === '-' && c === '') { c = '-'; continue; }
+      if (c === '' && t.length) t[t.length - 1] = ch;
+      continue;
+    }
+    t.push(c); c = ''; t.push(ch);
+  }
+  if (c !== '' && c !== '-') t.push(c);
+  if (!t.length) return 0;
+  var r = parseFloat(t[0]); if (isNaN(r)) return 0;
+  for (var j = 1; j < t.length; j += 2) {
+    var op = t[j], n = parseFloat(t[j + 1]); if (isNaN(n)) break;
+    if (op === '+') r += n; else if (op === '-') r -= n; else if (op === '*') r *= n;
+    else if (op === '/') r = n !== 0 ? r / n : 0; else if (op === '%') r = r * (n / 100);
+  }
+  return isFinite(r) ? r : 0;
+}
 
-        // সাধারণ সরল ক্যালকুলেটরের ইঞ্জিন (BODMAS ছাড়া ধাপে ধাপে রিয়েল-টাইম হিসাব)
-        function evalSimpleCalculator(inputStr) {
-            if (!inputStr) return 0;
-            try {
-                let sanitized = inputStr.toString().replace(/,/g, '').replace(/[^0-9+\-*/.%]/g, '');
-                if (!sanitized) return 0;
-                
-                let tokens = sanitized.match(/[0-9.]+|[+\-*/%]/g);
-                if (!tokens) return 0;
-                
-                let result = parseFloat(tokens[0]);
-                if (isNaN(result)) return 0;
-                
-                for (let i = 1; i < tokens.length; i += 2) {
-                    let op = tokens[i];
-                    let nextVal = parseFloat(tokens[i+1]);
-                    if (isNaN(nextVal)) break;
-                    
-                    if (op === '+') result += nextVal;
-                    else if (op === '-') result -= nextVal;
-                    else if (op === '*') result *= nextVal;
-                    else if (op === '/') result = nextVal !== 0 ? result / nextVal : 0;
-                    else if (op === '%') result = result * (nextVal / 100);
-                }
-                return isNaN(result) || !isFinite(result) ? 0 : result;
-            } catch (e) { return 0; }
-        }
+function fmt(n) { return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
-        // ইরাকি দিনার ট্রিক: ব্যাকগ্রাউন্ডে ১০০০ দিয়ে গুণ করার নিয়ম
-        function parseIraqiDinarFormula(inputStr) {
-            let baseValue = evalSimpleCalculator(inputStr);
-            return baseValue * 1000; 
-        }
+function runEngine() {
+  var price = calc($('priceInput').value), slipPrice = calc($('slipPriceInput').value);
+  var open = calc($('startInput').value), close = calc($('endInput').value);
+  var slipL = calc($('slipInput').value);
+  var cards = calc($('cardPaymentInput').value) * 1000, cashbox = calc($('totalMoneyInput').value) * 1000;
 
-        // রিয়েল-টাইম লাইভ ক্যালকুলেশন ইঞ্জিন
-        function runEngine() {
-            var fuelPrice = evalSimpleCalculator(document.getElementById('priceInput').value);
-            var slipPrice = evalSimpleCalculator(document.getElementById('slipPriceInput').value); 
-            
-            var sumOpening = evalSimpleCalculator(document.getElementById('startInput').value);
-            var sumClosing = evalSimpleCalculator(document.getElementById('endInput').value);
-            var sumSlipsLiters = evalSimpleCalculator(document.getElementById('slipInput').value);
-            
-            var sumCardsMoney = parseIraqiDinarFormula(document.getElementById('cardPaymentInput').value);
-            var totalMoneyCashbox = parseIraqiDinarFormula(document.getElementById('totalMoneyInput').value);
+  var warns = [], liters = close - open;
+  if (liters < 0) { warns.push('⚠️ Closing রিডিং Opening-এর চেয়ে কম!'); liters = 0; }
+  if (liters > 0 && slipL > liters) warns.push('⚠️ স্লিপের লিটার মোট লিটারের চেয়ে বেশি!');
 
-            // লিটার হিসাব
-            var globalLiters = sumClosing - sumOpening;
-            if (globalLiters < 0) globalLiters = 0;
+  var net = liters * price - slipL * slipPrice - cards;
+  if (net < 0) { warns.push('⚠️ স্লিপ + কার্ড মোট বিক্রির চেয়ে বেশি, হিসাব মিলিয়ে দেখুন।'); net = 0; }
+  var income = cashbox - net;
 
-            // তেলের মোট মূল্য ও স্লিপের মূল্য
-            var totalMeterValue = globalLiters * fuelPrice;
-            var slipsAmount = sumSlipsLiters * slipPrice; 
+  $('viewStart').innerText = open.toLocaleString();
+  $('viewEnd').innerText = close.toLocaleString();
+  $('viewLiters').innerText = liters.toFixed(2) + " L";
+  $('viewSlips').innerText = slipL.toFixed(2) + " L";
+  $('viewCash').innerText = fmt(net);
+  $('viewIncome').innerText = fmt(income);
+  $('viewIncome').classList.toggle('neg', income < 0);
+  var w = $('warnBox'); w.style.display = warns.length ? 'block' : 'none'; w.innerHTML = warns.join('<br>');
 
-            // Net Cash To Collect
-            var netRequiredCash = totalMeterValue - slipsAmount - sumCardsMoney;
-            if (netRequiredCash < 0) netRequiredCash = 0;
+  window.SavedLiters = liters; window.SavedCash = income;
+}
 
-            // Total Income / Profit
-            var totalIncome = totalMoneyCashbox - netRequiredCash;
+function commitRecord() {
+  var liters = window.SavedLiters || 0, cash = window.SavedCash || 0;
+  if (liters <= 0 && calc($('slipInput').value) <= 0) { toast("সেভ করার মতো তথ্য নেই!", true); return; }
+  if (!$('totalMoneyInput').value.trim()) { toast("Total Money লিখুন, তারপর সেভ করুন!", true); return; }
+  var now = new Date();
+  var db = loadLogs();
+  db.unshift({ timestamp: now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+               volume: liters.toFixed(2), totalCash: fmt(cash), neg: cash < 0 });
+  store("pro_station_logs", JSON.stringify(db.slice(0, 200)));
 
-            // ড্যাশবোর্ডে সাথে সাথে লাইভ রেজাল্ট শো হবে
-            document.getElementById('viewStart').innerText = sumOpening.toLocaleString();
-            document.getElementById('viewEnd').innerText = sumClosing.toLocaleString();
-            document.getElementById('viewSlips').innerText = sumSlipsLiters.toFixed(2) + " L";
-            document.getElementById('viewLiters').innerText = globalLiters.toFixed(2) + " L";
-            
-            document.getElementById('viewIncome').innerText = totalIncome.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            document.getElementById('viewCash').innerText = netRequiredCash.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            
-            window.SavedLiters = globalLiters;
-            window.SavedCash = totalIncome; 
-        }
+  // আজকের Closing = কালকের Opening
+  var endVal = $('endInput').value;
+  if (endVal.trim() && !$('startInput').classList.contains('locked')) { $('startInput').value = endVal; store('pro_station_start', endVal); }
 
-        function lockData(inputId, storageKey, labelName) {
-            var inputData = document.getElementById(inputId).value;
-            if (!inputData.trim()) { alert("Enter " + labelName + " data first!"); return; }
-            localStorage.setItem(storageKey, inputData);
-            alert(labelName + " successfully locked!");
-        }
+  renderLogs(); initChart(); clearClosingField();
+  toast("✅ রিপোর্ট সেভ হয়েছে");
+}
 
-        function commitRecord() {
-            var liters = window.SavedLiters || 0;
-            var cash = window.SavedCash || 0;
-            if (liters <= 0 && evalSimpleCalculator(document.getElementById('slipInput').value) <= 0) { 
-                alert("No sales data available to save."); return; 
-            }
-            var timestamp = new Date();
-            var dateString = timestamp.toLocaleDateString('en-US');
-            var timeString = timestamp.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit'});
+function renderLogs() {
+  var db = loadLogs(), box = $("logBox");
+  box.innerHTML = "";
+  if (!db.length) { box.innerHTML = "<p style='color:#64748b;font-size:12px;text-align:center;padding:12px'>No logs yet</p>"; return; }
+  db.forEach(function (it) {
+    var n = document.createElement("div"); n.className = "log";
+    var a = document.createElement("div");
+    var t = document.createElement("div"); t.className = "t"; t.textContent = it.timestamp;
+    var l = document.createElement("div"); l.className = "l"; l.textContent = it.volume + " L";
+    a.appendChild(t); a.appendChild(l);
+    var m = document.createElement("div"); m.className = "m" + (it.neg ? " neg" : ""); m.textContent = it.totalCash;
+    n.appendChild(a); n.appendChild(m); box.appendChild(n);
+  });
+}
 
-            var logEntry = {
-                timestamp: dateString + " " + timeString,
-                volume: liters.toFixed(2),
-                totalCash: cash.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})
-            };
+function purgeLogs() {
+  if (confirm("সব পুরনো লগ মুছে ফেলতে চান?")) { drop("pro_station_logs"); renderLogs(); initChart(); }
+}
 
-            var database = JSON.parse(localStorage.getItem("pro_station_logs")) || [];
-            database.unshift(logEntry);
-            localStorage.setItem("pro_station_logs", JSON.stringify(database));
-
-            renderLogs();
-            initChart(); 
-            clearClosingField();
-            alert("Report Saved & Graph Updated!");
-        }
-
-        function renderLogs() {
-            var database = JSON.parse(localStorage.getItem("pro_station_logs")) || [];
-            var logBox = document.getElementById("logBox");
-            logBox.innerHTML = "";
-            if (database.length === 0) {
-                logBox.innerHTML = "<p style='color:#94a3b8; font-size:12px; text-align:center; padding:15px;'>No shift logs found.</p>";
-                return;
-            }
-            for (var i = 0; i < database.length; i++) {
-                var item = database[i];
-                var node = document.createElement("div");
-                node.className = "log-item";
-                node.innerHTML = '<div>' +
-                                    '<div class="log-time">📅 ' + item.timestamp + '</div>' +
-                                    '<div class="log-liters">Liters Sold: ' + item.volume + ' L</div>' +
-                                 '</div>' +
-                                 '<div class="log-money">Profit: ' + item.totalCash + '</div>';
-                logBox.appendChild(node);
-            }
-        }
-
-        function purgeLogs() {
-            if (confirm("Are you sure you want to delete all historical logs?")) { 
-                localStorage.removeItem("pro_station_logs"); 
-                renderLogs(); 
-                initChart(); 
-            }
-        }
-
-        function clearClosingField() {
-            document.getElementById('endInput').value = '';
-            document.getElementById('totalMoneyInput').value = '';
-            document.getElementById('slipInput').value = '';
-            document.getElementById('cardPaymentInput').value = '';
-            
-            localStorage.removeItem("pro_station_end");
-            localStorage.removeItem("pro_station_total_money");
-            
-            runEngine();
-        }
-    </script>
+function clearClosingField() {
+  ['endInput', 'totalMoneyInput', 'slipInput', 'cardPaymentInput'].forEach(function (id) {
+    if ($(id).classList.contains('locked')) return;   // লক করা ঘর মুছবে না
+    $(id).value = ''; drop($(id).dataset.k);
+  });
+  runEngine();
+}
+</script>
 </body>
 </html>
