@@ -48,6 +48,7 @@ header h1{font-size:20px;font-weight:700}
 .hist{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
 .log{background:#1e293b;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
 .log .t{font-size:11px;color:#64748b}.log .l{font-size:14px;color:#38bdf8;font-weight:600}
+.log .v{font-size:12px;color:#94a3b8;margin-top:2px}
 .log .m{font-size:15px;font-weight:700;color:#34d399}.log .m.neg{color:#f87171}
 .kb{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#0b1220;padding:10px 10px 22px;display:none;grid-template-columns:repeat(4,1fr);gap:8px;z-index:9999;border-top:1px solid #1e293b}
 .k{background:#1e293b;color:#fff;padding:15px 0;border-radius:10px;font-size:21px;font-weight:600;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -112,7 +113,7 @@ header h1{font-size:20px;font-weight:700}
     <button class="btn clear" onclick="clearClosingField()">Clear</button>
   </div>
 
-  <div class="hbar"><span>Shift Logs</span><button onclick="purgeLogs()">Clear Logs</button></div>
+  <div class="hbar"><span>Shift Logs</span><button onclick="purgeLogs()">🗑 Delete Last</button></div>
   <div class="hist" id="logBox"></div>
 </div>
 
@@ -142,6 +143,15 @@ function drop(k) { try { localStorage.removeItem(k); } catch (e) {} }
 function loadLogs() { try { return JSON.parse(localStorage.getItem("pro_station_logs")) || []; } catch (e) { return []; } }
 function $(id) { return document.getElementById(id); }
 
+// পরপর চিহ্ন হলে শেষটাই থাকবে, শুরুতে শুধু মাইনাস, আর এক সংখ্যায় একটাই দশমিক
+function clean(v) {
+  v = (v || '').replace(/[^0-9+\-*/.%]/g, '');
+  v = v.replace(/[+\-*/%]{2,}/g, function (m) { return m.slice(-1); });
+  v = v.replace(/^[+*/%]+/, '');
+  while (/\.\d*\./.test(v)) v = v.replace(/(\.\d*)\./, '$1');
+  return v;
+}
+
 function toast(msg, err) {
   var t = $('toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ''; }, 2200);
@@ -149,7 +159,7 @@ function toast(msg, err) {
 
 window.onload = function () {
   document.querySelectorAll('.neo-input').forEach(function (i) {
-    var v = load(i.dataset.k); if (v !== null) i.value = v;
+    var v = load(i.dataset.k); if (v !== null) { i.value = clean(v); store(i.dataset.k, i.value); }
   });
   ['startInput', 'endInput'].forEach(function (id) { setLockUI(id, load($(id).dataset.k + '_lock') === '1'); });
   renderLogs(); initChart(); setupInputs(); runEngine(); setupBackspace();
@@ -193,7 +203,11 @@ function setupInputs() {
       var n = this.value.length; try { this.setSelectionRange(n, n); } catch (e) {}
       this.scrollLeft = this.scrollWidth;
     });
-    input.addEventListener('input', function () { store(this.dataset.k, this.value); runEngine(); });
+    input.addEventListener('input', function () {
+      var c = clean(this.value);
+      if (c !== this.value) this.value = c;
+      store(this.dataset.k, this.value); runEngine();
+    });
   });
   document.addEventListener('click', function (e) {
     if (!e.target.classList.contains('neo-input') && !e.target.closest('#customKeyboard')) hideKb();
@@ -248,6 +262,19 @@ function pressKey(k) {
   if (!cur) return;
   if (k === 'DONE' || k === 'HIDE') { hideKb(); return; }
   var s = cur.selectionStart, e = cur.selectionEnd, v = cur.value;
+  var OPS = '+-*/%';
+  if (OPS.indexOf(k) > -1) {
+    var prev = s > 0 ? v.charAt(s - 1) : '';
+    if (s === 0 && k !== '-') return;                       // শুরুতে শুধু মাইনাস চলবে
+    if (prev !== '' && OPS.indexOf(prev) > -1) {            // আগে চিহ্ন থাকলে সেটা বদলে যাবে, জমবে না
+      if (s - 1 === 0 && k !== '-') return;
+      v = v.slice(0, s - 1) + v.slice(e); s--; e = s;
+    }
+  }
+  if (k === '.') {                                          // একটা সংখ্যায় একটাই দশমিক
+    var seg = v.slice(0, s).split(/[+\-*/%]/).pop();
+    if (seg.indexOf('.') > -1) return;
+  }
   if (k === 'CLEAR') { cur.value = ''; s = 0; }
   else { cur.value = v.slice(0, s) + k + v.slice(e); s += k.length; }
   cur.setSelectionRange(s, s); afterEdit();
@@ -315,7 +342,7 @@ function commitRecord() {
   var now = new Date();
   var db = loadLogs();
   db.unshift({ timestamp: now.toLocaleDateString('en-US') + " " + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-               volume: liters.toFixed(2), totalCash: fmt(cash), neg: cash < 0 });
+               volume: liters.toFixed(2), value: fmt(liters * calc($('priceInput').value)), totalCash: fmt(cash), neg: cash < 0 });
   store("pro_station_logs", JSON.stringify(db.slice(0, 200)));
 
   // আজকের Closing = কালকের Opening
@@ -336,13 +363,19 @@ function renderLogs() {
     var t = document.createElement("div"); t.className = "t"; t.textContent = it.timestamp;
     var l = document.createElement("div"); l.className = "l"; l.textContent = it.volume + " L";
     a.appendChild(t); a.appendChild(l);
+    if (it.value) { var v = document.createElement("div"); v.className = "v"; v.textContent = "দাম: " + it.value; a.appendChild(v); }
     var m = document.createElement("div"); m.className = "m" + (it.neg ? " neg" : ""); m.textContent = it.totalCash;
     n.appendChild(a); n.appendChild(m); box.appendChild(n);
   });
 }
 
 function purgeLogs() {
-  if (confirm("সব পুরনো লগ মুছে ফেলতে চান?")) { drop("pro_station_logs"); renderLogs(); initChart(); }
+  var db = loadLogs();
+  if (!db.length) { toast("মোছার মতো কোনো লগ নেই", true); return; }
+  db.shift();                                   // একবার চাপলে সর্বশেষ একটা লগ মুছবে
+  if (db.length) store("pro_station_logs", JSON.stringify(db)); else drop("pro_station_logs");
+  renderLogs(); initChart();
+  toast("🗑 একটা লগ মুছে গেছে");
 }
 
 function clearClosingField() {
